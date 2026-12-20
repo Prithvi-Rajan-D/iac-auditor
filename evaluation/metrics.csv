@@ -1,0 +1,16 @@
+metric,value
+vulnerable_findings,21
+vulnerable_raw_score,317.25
+vulnerable_capped_score,100.0
+post_fix_findings,7
+post_fix_raw_score,100.25
+post_fix_capped_score,100.0
+hardened_findings,0
+hardened_raw_score,0.0
+hardened_capped_score,0.0
+true_positives,20
+false_positives,0
+false_negatives,0
+precision,1.0
+recall,1.0
+f1,1.0

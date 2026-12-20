@@ -10,6 +10,7 @@ import sys
 from typing import Any
 
 from src.correlate import correlate_findings
+from src.fixer import fix_file
 from src.models import (
     Finding,
     ParsedComposeService,
@@ -192,7 +193,55 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Write report output to a file instead of stdout.",
     )
+    scan_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Preview validated auto-remediation unified diffs without modifying files.",
+    )
     return parser
+
+
+def _render_fix_output(target: Path, policy: PolicyConfig) -> str:
+    entries: list[tuple[Path, str, str]] = []
+    if target.is_dir():
+        base_dir = target.resolve()
+        discovered = discover_iac_files(base_dir)
+        for file_type in ("dockerfile", "compose", "kubernetes"):
+            for path in discovered[file_type]:
+                rel = path.resolve().relative_to(base_dir).as_posix()
+                entries.append((path, file_type, rel))
+    elif target.is_file():
+        resolved_file = target.resolve()
+        file_type = classify_iac_file(resolved_file)
+        if file_type is None:
+            raise ValueError(f"Unsupported IaC file type: {target}")
+        entries.append((resolved_file, file_type, resolved_file.name))
+    else:
+        raise ValueError(f"Target path is neither a file nor a directory: {target}")
+
+    sections: list[str] = []
+    for path, file_type, display in entries:
+        _, diff, validation = fix_file(
+            path,
+            policy=policy,
+            file_type=file_type,
+            display_path=display,
+        )
+        block_lines = [f"=== {display} ({file_type}) ==="]
+        if diff:
+            block_lines.append(diff.rstrip("\n"))
+        else:
+            block_lines.append("No auto-remediation changes proposed.")
+        block_lines.append(
+            f"Validation: syntax_valid={validation.syntax_valid}, "
+            f"score_before={validation.score_before:.2f}, "
+            f"score_after={validation.score_after:.2f}, "
+            f"security_improved={validation.security_improved}"
+        )
+        block_lines.append(f"Note: {validation.runtime_compatibility_note}")
+        sections.append("\n".join(block_lines))
+
+    return "\n\n".join(sections) if sections else "No IaC files found."
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -221,7 +270,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             findings, suppressed_count = apply_baseline(findings, baseline_fps)
             score_info = calculate_risk_score(findings, policy)
 
-        if args.output_format == "terminal":
+        if args.fix:
+            rendered = _render_fix_output(target, policy)
+        elif args.output_format == "terminal":
             rendered = format_terminal(findings, score_info, baseline_suppressed=suppressed_count)
         elif args.output_format == "json":
             rendered = format_json(findings, score_info, baseline_suppressed=suppressed_count)
