@@ -1,0 +1,10 @@
+# Configurable project-defined prioritization heuristic.
+# These weights are NOT a formal industry risk standard (not CVSS or CIS scoring).
+fail_on: HIGH
+weights:
+  CRITICAL: 25
+  HIGH: 15
+  MEDIUM: 8
+  LOW: 3
+compound_multiplier: 1.25
+disabled_rules: []

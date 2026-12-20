@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    image: myorg/web-api:latest
+    privileged: true
+    user: "0:0"
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "80:8000"
+    environment:
+      # Synthetic non-working test value for secret scanner verification.
+      SERVICE_TOKEN: "ghp_00000000000000000000000000DUMMYTOKEN"

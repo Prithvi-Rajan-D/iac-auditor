@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    image: myorg/web-api:1.2.3
+    privileged: false
+    user: "10001:10001"
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:8000:8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    environment:
+      APP_API_KEY: "${APP_API_KEY}"

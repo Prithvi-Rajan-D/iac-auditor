@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-api
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-api
+  template:
+    metadata:
+      labels:
+        app: web-api
+        tier: frontend
+    spec:
+      containers:
+        - name: api
+          image: myorg/web-api:latest
+          ports:
+            - containerPort: 8000
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+            readOnlyRootFilesystem: false
+            capabilities:
+              add:
+                - SYS_ADMIN
+          env:
+            # Synthetic non-working test value for secret scanner verification.
+            - name: AWS_ACCESS_KEY_ID
+              value: "AKIA0000000000DUMMY2"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-api-svc
+  namespace: demo
+spec:
+  type: LoadBalancer
+  selector:
+    app: web-api
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-api-ingress
+  namespace: demo
+spec:
+  rules:
+    - host: api.internal.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-api-svc
+                port:
+                  number: 80
